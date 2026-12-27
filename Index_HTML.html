@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TUBES AKA - Analisis Kompleksitas Algoritma Fibonacci</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101b13;color:#edf4e9;font:15px Arial,sans-serif}
+main{max-width:1100px;margin:auto;padding:24px}.header{margin-bottom:20px}.header p,.muted{color:#a9bea7}
+.layout{display:grid;grid-template-columns:1fr;gap:16px}.card{background:#19291d;border:1px solid #304b37;border-radius:10px;padding:16px;margin-bottom:12px}
+label{display:block;color:#a9bea7;font-size:13px;margin:12px 0 6px}input,select,button{width:100%;padding:11px;border:1px solid #304b37;border-radius:6px;background:#122017;color:#edf4e9}
+button{margin-top:12px;background:#78b77a;color:#102014;font-weight:bold;cursor:pointer}
+button:hover{opacity:0.92}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.stat{color:#a9bea7;font-size:13px}.stat b{display:block;color:#fff;font-size:19px;margin-top:8px}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:9px 10px;border-bottom:1px solid #304b37;text-align:right;white-space:nowrap}th:first-child,td:first-child{text-align:left}
+.table-wrap{overflow-x:auto}svg{width:100%;height:220px}.legend{font-size:13px;color:#a9bea7}.cyan{color:#78b77a}.violet{color:#c0b86a}
+.rec-color{color:#e79b7e}
+a{color:#9bd59a}
+td input{width:78px;padding:7px;text-align:right}.actions{display:flex;gap:8px;flex-wrap:wrap}.actions button{width:auto;flex:1;min-width:140px}.secondary{background:#263b2b;color:#edf4e9}.error{color:#e79b7e;min-height:18px}
+pre{overflow-x:auto;padding:14px;border:1px solid #304b37;border-radius:7px;background:#122017;color:#d9ebd3;line-height:1.55}
+@media(max-width:700px){main{padding:14px}.layout{grid-template-columns:1fr}.stats{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main>
+  <header class="header"><h2>TUBES AKA</h2><p>Analisis Kompleksitas Algoritma: Fibonacci (Topic 69)</p></header>
+  <div class="layout">
+    <section>
+      <div class="stats">
+        <div class="card stat">Metode iteratif<b>O(n)</b></div>
+        <div class="card stat">Metode rekursif naif<b>O(2ⁿ)</b></div>
+        <div class="card stat">Contoh data Fibonacci<b>Fib(10) = 55</b></div>
+      </div>
+
+      <div class="card"><h3>Algoritma Fibonacci dengan Python</h3>
+        <label for="algorithm">Pilih algoritma</label>
+        <select id="algorithm">
+          <option value="both">Bandingkan Keduanya (Iteratif vs Rekursif)</option>
+          <option value="iterative">Iteratif · O(n)</option>
+          <option value="recursive">Rekursif naif · O(2ⁿ)</option>
+        </select>
+        <pre><code id="algorithmCode"></code></pre>
+        <label for="fibN">Masukkan n (rekursif maksimal 40)</label>
+        <input id="fibN" type="number" min="0" max="42" value="10">
+        <div class="actions">
+          <button onclick="calculateFibonacci()">Hitung Fibonacci</button>
+          <button class="secondary" onclick="runBenchmark()">Jalankan Benchmark Otomatis (n = 5..35)</button>
+          <button class="secondary" onclick="resetBenchmark()">Reset Tabel</button>
+        </div>
+        <p id="fibResult" aria-live="polite">Hasil akan muncul di sini.</p>
+      </div>
+
+      <div class="card"><h3>Perbandingan Running Time (Iteratif vs Rekursif)</h3>
+        <p class="legend"><span class="cyan">━ Iteratif O(n) (ms)</span> &nbsp; <span class="rec-color">━ Rekursif Naif O(2ⁿ) (ms)</span></p>
+        <svg id="timeChart" viewBox="0 0 700 220" role="img" aria-label="Grafik perbandingan running time iteratif dan rekursif"></svg>
+        <div class="table-wrap" style="margin-top:12px">
+          <table>
+            <thead>
+              <tr>
+                <th>n</th>
+                <th>F(n)</th>
+                <th class="cyan">Iteratif (ms)</th>
+                <th class="rec-color">Rekursif (ms)</th>
+              </tr>
+            </thead>
+            <tbody id="benchmarkBody">
+              <tr><td colspan="4" style="text-align:center;color:#a9bea7;">Belum ada data. Klik Hitung Fibonacci atau Benchmark Otomatis.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card"><h3>Indeks Populasi Indonesia vs Fibonacci</h3>
+        <p class="legend"><span class="cyan">━ Indeks populasi</span> &nbsp; <span class="violet">━ Indeks Fibonacci</span> &nbsp; | Basis tahun 2022 = 100</p>
+        <svg id="chart" viewBox="0 0 700 220" role="img" aria-label="Grafik indeks populasi dan Fibonacci tahun 2022 sampai 2026"></svg>
+        <p>Ubah data indeks, lalu pilih Tampilkan Grafik. Reset ke Nol mengubah semua nilai menjadi 0.</p>
+        <div class="table-wrap"><table><thead><tr><th>Tahun</th><th>Indeks Populasi</th><th>Indeks Fibonacci</th></tr></thead><tbody id="inputs"></tbody></table></div>
+        <div class="actions"><button onclick="updateChart()">Tampilkan Grafik</button><button class="secondary" onclick="resetData()">Reset ke Nol</button></div><p id="error" class="error"></p>
+      </div>
+    </section>
+  </div>
+</main>
+<script>
+const years=[2022,2023,2024,2025,2026],basePop=[100,101.08,102.13,103.16,104.16],baseFib=[100,162.5,262.5,425,687.5];
+const inputBody=document.querySelector("#inputs"),chart=document.querySelector("#chart");
+const algorithmCode=document.querySelector("#algorithmCode");
+const benchmarkBody=document.querySelector("#benchmarkBody"),timeChart=document.querySelector("#timeChart");
+
+const algorithms={
+  iterative:"def fibonacci_iteratif(n):
+    a, b = 0, 1
+    for _ in range(n):
+        a, b = b, a + b
+    return a",
+  recursive:"def fibonacci_rekursif(n):
+    if n < 2:
+        return n
+    return (fibonacci_rekursif(n - 1)
+            + fibonacci_rekursif(n - 2))",
+  both:"# Iteratif - O(n)
+def fibonacci_iteratif(n):
+    a, b = 0, 1
+    for _ in range(n):
+        a, b = b, a + b
+    return a
+
+# Rekursif Naif - O(2^n)
+def fibonacci_rekursif(n):
+    if n < 2:
+        return n
+    return (fibonacci_rekursif(n - 1)
+            + fibonacci_rekursif(n - 2))"
+};
+
+const benchRows=[];
+
+function showAlgorithm(){algorithmCode.textContent=algorithms[document.querySelector("#algorithm").value]}
+function fibonacciIterative(n){let a=0,b=1;for(let i=0;i<n;i++)[a,b]=[b,a+b];return a}
+function fibonacciRecursive(n){return n<2?n:fibonacciRecursive(n-1)+fibonacciRecursive(n-2)}
+
+function measureIterative(n,repeats=500){
+  let start=performance.now(),value=0;
+  for(let i=0;i<repeats;i++) value=fibonacciIterative(n);
+  return {value,elapsed:(performance.now()-start)/repeats};
+}
+function measureRecursive(n){
+  let start=performance.now(),value=fibonacciRecursive(n);
+  return {value,elapsed:performance.now()-start};
+}
+
+function addBenchRow(n,mode){
+  let val="-",iterMs=null,recMs=null;
+  if(mode==="iterative"||mode==="both"){
+    let res=measureIterative(n);
+    val=res.value;iterMs=res.elapsed;
+  }
+  if(mode==="recursive"||mode==="both"){
+    let res=measureRecursive(n);
+    val=res.value;recMs=res.elapsed;
+  }
+  let existing=benchRows.find(r=>r.n===n);
+  if(existing){
+    existing.val=val;
+    if(iterMs!==null) existing.iterMs=iterMs;
+    if(recMs!==null) existing.recMs=recMs;
+  }else{
+    benchRows.push({n,val,iterMs,recMs});
+  }
+  return {val,iterMs,recMs};
+}
+
+function renderBenchmark(){
+  benchRows.sort((a,b)=>a.n-b.n);
+  if(benchRows.length===0){
+    benchmarkBody.innerHTML=`<tr><td colspan="4" style="text-align:center;color:#a9bea7;">Belum ada data. Klik Hitung Fibonacci atau Benchmark Otomatis.</td></tr>`;
+    timeChart.innerHTML="";
+    return;
+  }
+  benchmarkBody.innerHTML=benchRows.map(r=>`<tr>
+    <td>${r.n}</td>
+    <td>${r.val}</td>
+    <td class="cyan">${r.iterMs!==null?r.iterMs.toFixed(5):"-"}</td>
+    <td class="rec-color">${r.recMs!==null?r.recMs.toFixed(4):"-"}</td>
+  </tr>`).join("");
+  drawTimeChart();
+}
+
+function drawTimeChart(){
+  const maxVal=Math.max(0.01,...benchRows.flatMap(r=>[r.iterMs||0,r.recMs||0]));
+  const niceMax=maxVal<=0.1?Math.ceil(maxVal*100)/100:Math.ceil(maxVal/4)*4;
+  const max=niceMax||1;
+  const ns=benchRows.map(r=>r.n);
+  const minN=ns.length>1?ns[0]:0,maxN=ns.length>1?ns[ns.length-1]:(ns[0]||1);
+  const spanN=maxN-minN||1;
+  const xPos=n=>benchRows.length===1?367.5:65+(n-minN)/spanN*605;
+  const yPos=v=>190-(v/max)*165;
+
+  let grid="",yLabels="",xLabels="";
+  for(let i=0;i<=4;i++){
+    let val=max*i/4,py=yPos(val);
+    grid+=`<path d="M55 ${py}H685"/>`;
+    yLabels+=`<text x="4" y="${py+4}">${val<1?val.toFixed(3):val.toFixed(1)}</text>`;
+  }
+  benchRows.forEach(r=>{
+    xLabels+=`<text x="${xPos(r.n)}" y="212" text-anchor="middle">${r.n}</text>`;
+  });
+
+  let series="";
+  const iterPts=benchRows.filter(r=>r.iterMs!==null);
+  if(iterPts.length){
+    series+=`<polyline fill="none" stroke="#78b77a" stroke-width="3" points="${iterPts.map(r=>`${xPos(r.n)},${yPos(r.iterMs)}`).join(" ")}"/>`;
+    series+=iterPts.map(r=>`<circle cx="${xPos(r.n)}" cy="${yPos(r.iterMs)}" r="3.5" fill="#78b77a"/>`).join("");
+  }
+  const recPts=benchRows.filter(r=>r.recMs!==null);
+  if(recPts.length){
+    series+=`<polyline fill="none" stroke="#e79b7e" stroke-width="3" points="${recPts.map(r=>`${xPos(r.n)},${yPos(r.recMs)}`).join(" ")}"/>`;
+    series+=recPts.map(r=>`<circle cx="${xPos(r.n)}" cy="${yPos(r.recMs)}" r="3.5" fill="#e79b7e"/>`).join("");
+  }
+
+  timeChart.innerHTML=`<g stroke="#304b37">${grid}</g><g fill="#a9bea7" font-size="11">${yLabels}${xLabels}</g>${series}`;
+}
+
+function calculateFibonacci(){
+  let n=Number(document.querySelector("#fibN").value),
+      mode=document.querySelector("#algorithm").value,
+      limit=(mode==="recursive"||mode==="both")?40:42,
+      result=document.querySelector("#fibResult");
+  if(!Number.isInteger(n)||n<0||n>limit){
+    result.textContent=`Masukkan bilangan bulat antara 0 dan ${limit}.`;
+    return;
+  }
+  let r=addBenchRow(n,mode);
+  if(mode==="both"){
+    result.textContent=`F(${n}) = ${r.val} · Iteratif: ${r.iterMs.toFixed(5)} ms | Rekursif: ${r.recMs.toFixed(4)} ms`;
+  }else if(mode==="iterative"){
+    result.textContent=`F(${n}) = ${r.val} · Iteratif: ${r.iterMs.toFixed(5)} ms`;
+  }else{
+    result.textContent=`F(${n}) = ${r.val} · Rekursif: ${r.recMs.toFixed(4)} ms`;
+  }
+  renderBenchmark();
+}
+
+function runBenchmark(){
+  const mode=document.querySelector("#algorithm").value;
+  const sizes=[5,10,15,20,25,30,32,35];
+  sizes.forEach(n=>addBenchRow(n,mode));
+  document.querySelector("#fibResult").textContent=`Benchmark selesai untuk n = ${sizes.join(", ")}.`;
+  renderBenchmark();
+}
+
+function resetBenchmark(){
+  benchRows.length=0;
+  document.querySelector("#fibResult").textContent="Tabel running time dikosongkan.";
+  renderBenchmark();
+}
+
+document.querySelector("#algorithm").addEventListener("change",()=>{showAlgorithm();document.querySelector("#fibResult").textContent="Pilih n lalu hitung dengan algoritma ini."});
+document.querySelector("#fibN").addEventListener("keydown",e=>{if(e.key==="Enter")calculateFibonacci()});
+
+function fillInputs(pop,fib){inputBody.innerHTML=years.map((y,i)=>`<tr><td>${y}</td><td><input type="number" min="0" step="any" value="${pop[i]}" aria-label="Indeks populasi ${y}"></td><td><input type="number" min="0" step="any" value="${fib[i]}" aria-label="Indeks Fibonacci ${y}"></td></tr>`).join("")}
+function resetData(){let zeros=years.map(()=>0);fillInputs(zeros,zeros);document.querySelector("#error").textContent="";drawChart(zeros,zeros)}
+function updateChart(){let cells=[...inputBody.querySelectorAll("tr")],pop=[],fib=[];for(let row of cells){let values=[...row.querySelectorAll("input")].map(i=>i.value.trim());if(values.some(v=>v===""||!Number.isFinite(+v)||+v<0)){document.querySelector("#error").textContent="Isi semua nilai dengan angka 0 atau lebih.";return}pop.push(+values[0]);fib.push(+values[1])}document.querySelector("#error").textContent="";drawChart(pop,fib)}
+function drawChart(pop,fib){let max=Math.max(100,...pop,...fib),step=Math.ceil(max/4/100)*100||100;max=step*4;let xs=[80,215,350,485,620],y=v=>195-v/max*175,grid="",labels="",yearsLabel="";for(let i=0;i<=4;i++){let val=max*i/4,py=y(val);grid+=`<path d="M45 ${py}H690"/>`;labels+=`<text x="5" y="${py+4}">${Number(val.toFixed(1))}</text>`}years.forEach((v,i)=>yearsLabel+=`<text x="${xs[i]}" y="216" text-anchor="middle">${v}</text>`);let lines=[[pop,"#78b77a"],[fib,"#c0b86a"]].map(([values,color])=>`<polyline fill="none" stroke="${color}" stroke-width="3" points="${values.map((v,i)=>`${xs[i]},${y(v)}`).join(" ")}"/>`+values.map((v,i)=>`<circle cx="${xPosHelper(xs[i])}" cy="${y(v)}" r="3" fill="${color}"/>`).join("")).join("");chart.innerHTML=`<g stroke="#304b37">${grid}</g><g fill="#a9bea7" font-size="12">${labels}${yearsLabel}</g>${lines}`}
+function xPosHelper(v){return v}
+showAlgorithm();fillInputs(basePop,baseFib);drawChart(basePop,baseFib);renderBenchmark();
+</script>
+</body>
+</html>
